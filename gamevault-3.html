@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GameVault — Play Free Games</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,Helvetica,sans-serif;background:#10121a;color:#fff;min-height:100vh}
+header{background:#171a25;border-bottom:1px solid #292d3d;position:sticky;top:0;z-index:10}
+.nav{max-width:1200px;margin:auto;padding:16px 22px;display:flex;align-items:center;gap:24px}
+.logo{font-size:25px;font-weight:900;letter-spacing:.5px}.logo span{color:#7c5cff}
+.search{flex:1;max-width:500px;background:#0d0f16;border:1px solid #303447;border-radius:12px;padding:11px 15px;color:white;outline:none}
+.nav a{color:#bbbfd0;text-decoration:none;font-size:14px}.nav a:hover{color:white}
+main{max-width:1200px;margin:auto;padding:30px 22px}
+.hero{background:linear-gradient(135deg,#24204a,#171b2d);border:1px solid #343958;border-radius:20px;padding:34px;margin-bottom:28px;display:flex;justify-content:space-between;align-items:center;gap:25px}
+.hero h1{font-size:42px;margin-bottom:10px}.hero p{color:#b9bed1;max-width:560px;line-height:1.6}
+.btn{display:inline-block;margin-top:20px;background:#7c5cff;color:white;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:bold;border:0;cursor:pointer}
+.categories{display:flex;gap:10px;overflow:auto;margin-bottom:28px}.cat{white-space:nowrap;background:#1a1d29;border:1px solid #303447;color:#cbd0e0;padding:10px 16px;border-radius:999px;cursor:pointer}.cat.active,.cat:hover{background:#7c5cff;color:#fff}
+.section-title{display:flex;justify-content:space-between;align-items:center;margin:25px 0 15px}.section-title h2{font-size:23px}.section-title span{color:#858ba2;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.card{background:#181b26;border:1px solid #292d3d;border-radius:14px;overflow:hidden;transition:.2s;cursor:pointer}.card:hover{transform:translateY(-4px);border-color:#6250c7}
+.thumb{height:145px;display:flex;align-items:center;justify-content:center;font-size:48px;background:linear-gradient(135deg,#332b62,#1f3850)}
+.card:nth-child(2) .thumb{background:linear-gradient(135deg,#6a3030,#33305d)}
+.card:nth-child(3) .thumb{background:linear-gradient(135deg,#214c47,#31356c)}
+.card:nth-child(4) .thumb{background:linear-gradient(135deg,#654821,#362b5e)}
+.card:nth-child(5) .thumb{background:linear-gradient(135deg,#243c67,#552c56)}
+.info{padding:12px}.info h3{font-size:15px;margin-bottom:7px}.meta{font-size:12px;color:#858ba2;display:flex;justify-content:space-between}
+.play{color:#9b8aff}
+#gameModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:30;padding:25px}
+.modal{max-width:900px;margin:4vh auto;background:#171a25;border:1px solid #35394c;border-radius:18px;overflow:hidden}
+.modalhead{padding:15px 18px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #303447}.close{background:none;border:0;color:white;font-size:25px;cursor:pointer}
+.gamearea{height:480px;background:#080a10;display:flex;align-items:center;justify-content:center;text-align:center}
+.gamearea .gamebox{width:80%;max-width:600px}.gamebox h2{font-size:32px;margin-bottom:8px}.gamebox p{color:#999fb3}
+footer{border-top:1px solid #292d3d;margin-top:50px;padding:30px 22px;text-align:center;color:#777d92;font-size:13px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(3,1fr)}.hero h1{font-size:32px}}
+@media(max-width:600px){.nav{flex-wrap:wrap}.search{order:3;flex-basis:100%}.hero{padding:25px}.hero h1{font-size:28px}.grid{grid-template-columns:repeat(2,1fr)}.thumb{height:120px}.gamearea{height:400px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="nav">
+    <div class="logo">GAME<span>VAULT</span></div>
+    <input id="search" class="search" placeholder="🔍 Search games..." oninput="filterGames()">
+    <a href="#games">Games</a><a href="#categories">Categories</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div>
+      <h1>Play. Explore. Have Fun.</h1>
+      <p>Discover a collection of fun browser games. Pick a game, hit play, and start gaming instantly.</p>
+      <a class="btn" href="#games">Browse Games</a>
+    </div>
+    <div style="font-size:100px">🎮</div>
+  </section>
+
+  <div id="categories" class="categories">
+    <button class="cat active" onclick="setCategory('All',this)">All</button>
+    <button class="cat" onclick="setCategory('Action',this)">⚔️ Action</button>
+    <button class="cat" onclick="setCategory('Racing',this)">🏎️ Racing</button>
+    <button class="cat" onclick="setCategory('Puzzle',this)">🧩 Puzzle</button>
+    <button class="cat" onclick="setCategory('Sports',this)">⚽ Sports</button>
+    <button class="cat" onclick="setCategory('Adventure',this)">🗺️ Adventure</button>
+  </div>
+
+  <section id="games">
+    <div class="section-title"><h2>🔥 Popular Games</h2><span id="count"></span></div>
+    <div id="grid" class="grid"></div>
+  </section>
+</main>
+
+<div id="gameModal">
+  <div class="modal">
+    <div class="modalhead"><strong id="modalTitle">Game</strong><button class="close" onclick="closeGame()">×</button></div>
+    <div class="gamearea" style="position:relative;padding:0">
+      <iframe id="gameFrame" title="Game player"
+        style="display:none;width:100%;height:100%;border:0;background:#080a10"
+        allow="fullscreen"></iframe>
+      <div id="gamePlaceholder" class="gamebox">
+        <div id="modalIcon" style="font-size:70px;margin-bottom:15px">🎮</div>
+        <h2 id="modalName">Game</h2>
+        <p id="modalDescription">Click PLAY to launch this HTML5 game.</p>
+        <button class="btn" onclick="playCurrentGame()">▶ PLAY</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section style="margin-top:38px;background:#181b26;border:1px solid #292d3d;border-radius:14px;padding:20px">
+  <h2 style="margin-bottom:10px">➕ Add Your HTML5 Games</h2>
+  <p style="color:#aeb4c7;line-height:1.6">
+    The PLAY button launches built-in HTML5 games directly in your browser.
+    To add your own game later, connect a self-contained HTML5 game to a game entry in the JavaScript.
+  </p>
+</section>
+
+<footer>© 2026 GameVault • Original gaming portal concept • Built for browser play</footer>
+
+<script>
+const games=[
+ {name:"Neon Strike",cat:"Action",icon:"⚡",rating:"4.8",game:"neon"},
+ {name:"Turbo Rush",cat:"Racing",icon:"🏎️",rating:"4.7",game:"racing"},
+ {name:"Mind Blocks",cat:"Puzzle",icon:"🧩",rating:"4.9",game:"puzzle"},
+ {name:"Street Hoops",cat:"Sports",icon:"🏀",rating:"4.6",game:"sports"},
+ {name:"Sky Quest",cat:"Adventure",icon:"🚀",rating:"4.8",game:"adventure"},
+ {name:"Battle Arena",cat:"Action",icon:"⚔️",rating:"4.5",game:"neon"},
+ {name:"Drift Legends",cat:"Racing",icon:"🏁",rating:"4.7",game:"racing"},
+ {name:"Color Match",cat:"Puzzle",icon:"🎨",rating:"4.6",game:"puzzle"},
+ {name:"Goal Master",cat:"Sports",icon:"⚽",rating:"4.5",game:"sports"},
+ {name:"Island Explorer",cat:"Adventure",icon:"🏝️",rating:"4.8",game:"adventure"}
+];
+let category="All";
+function render(){
+ const q=document.getElementById("search").value.toLowerCase();
+ const filtered=games.filter(g=>(category==="All"||g.cat===category)&&g.name.toLowerCase().includes(q));
+ document.getElementById("count").textContent=filtered.length+" games";
+ document.getElementById("grid").innerHTML=filtered.map(g=>`
+ <article class="card" onclick='openGame(${JSON.stringify(g)})'>
+   <div class="thumb">${g.icon}</div>
+   <div class="info"><h3>${g.name}</h3><div class="meta"><span>${g.cat}</span><span class="play">★ ${g.rating}</span></div></div>
+ </article>`).join("")||"<p style='color:#888'>No games found.</p>";
+}
+function setCategory(c,el){category=c;document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active"));el.classList.add("active");render()}
+function filterGames(){render()}
+let currentGame=null;
+function gameHTML(g){
+ const type=g.game||"neon";
+ const title=g.name.replace(/</g,"&lt;").replace(/>/g,"&gt;");
+ const common=`<style>
+ html,body{margin:0;height:100%;overflow:hidden;background:#090b12;color:#fff;font-family:Arial}
+ canvas{display:block;width:100%;height:100%;touch-action:none}
+ #hud{position:fixed;top:12px;left:12px;font:bold 18px Arial;z-index:2}
+ #hint{position:fixed;bottom:10px;left:12px;color:#b9bed1;font:13px Arial;z-index:2}
+ </style><div id="hud">${title} — Score: <span id="s">0</span></div>
+ <div id="hint">Tap/click the target to score</div><canvas id="c"></canvas>`;
+ if(type==="puzzle"){
+   return `<!doctype html><html><body>${common}<script>
+   const c=document.getElementById('c'),x=c.getContext('2d'),s=document.getElementById('s');let n=0,t={x:100,y:100,r:28};
+   function z(){c.width=innerWidth;c.height=innerHeight;t={x:40+Math.random()*(c.width-80),y:70+Math.random()*(c.height-120),r:25+Math.random()*18}}addEventListener('resize',z);z();
+   function hit(e){let p=e.touches?e.touches[0]:e,r=c.getBoundingClientRect(),mx=p.clientX-r.left,my=p.clientY-r.top;if(Math.hypot(mx-t.x,my-t.y)<t.r+15){n++;s.textContent=n;z()}}c.addEventListener('click',hit);c.addEventListener('touchstart',hit);
+   (function a(){x.clearRect(0,0,c.width,c.height);x.fillStyle='#7c5cff';x.beginPath();x.arc(t.x,t.y,t.r,0,7);x.fill();requestAnimationFrame(a)})()
+   <\/script></body></html>`;
+ }
+ if(type==="racing"){
+   return `<!doctype html><html><body>${common}<script>
+   const c=document.getElementById('c'),x=c.getContext('2d'),s=document.getElementById('s');let n=0,car={x:0,y:0};
+   function z(){c.width=innerWidth;c.height=innerHeight;car={x:c.width/2,y:c.height-90}}addEventListener('resize',z);z();
+   function move(e){let p=e.touches?e.touches[0]:e;car.x=Math.max(25,Math.min(c.width-25,p.clientX))}c.addEventListener('pointermove',move);c.addEventListener('touchmove',move,{passive:true});
+   let obs=[];setInterval(()=>obs.push({x:30+Math.random()*(c.width-60),y:-30}),700);
+   (function a(){x.fillStyle='#151922';x.fillRect(0,0,c.width,c.height);x.strokeStyle='#777';x.setLineDash([25,25]);x.lineWidth=4;x.beginPath();x.moveTo(c.width/2,0);x.lineTo(c.width/2,c.height);x.stroke();x.setLineDash([]);
+   x.fillStyle='#35d7ff';x.fillRect(car.x-18,car.y-28,36,56);for(let o of obs){o.y+=6;x.fillStyle='#ff5b68';x.fillRect(o.x-18,o.y-25,36,50);if(o.y>c.height){n++;s.textContent=n;o.y=-50}}requestAnimationFrame(a)})()
+   <\/script></body></html>`;
+ }
+ return `<!doctype html><html><body>${common}<script>
+ const c=document.getElementById('c'),x=c.getContext('2d'),s=document.getElementById('s');let n=0,t={x:100,y:100,r:25},p={x:200,y:200};
+ function z(){c.width=innerWidth;c.height=innerHeight;t={x:40+Math.random()*(c.width-80),y:70+Math.random()*(c.height-120),r:22+Math.random()*15}}addEventListener('resize',z);z();
+ function move(e){let q=e.touches?e.touches[0]:e,r=c.getBoundingClientRect();p.x=q.clientX-r.left;p.y=q.clientY-r.top}c.addEventListener('pointermove',move);c.addEventListener('touchmove',move,{passive:true});
+ c.addEventListener('pointerdown',e=>{let r=c.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;if(Math.hypot(mx-t.x,my-t.y)<t.r+15){n++;s.textContent=n;z()}});
+ (function a(){x.clearRect(0,0,c.width,c.height);x.fillStyle='#7c5cff';x.beginPath();x.arc(t.x,t.y,t.r,0,7);x.fill();x.fillStyle='#35d7ff';x.beginPath();x.arc(p.x,p.y,14,0,7);x.fill();requestAnimationFrame(a)})()
+ <\/script></body></html>`;
+}
+function openGame(g){
+ currentGame=g;
+ document.getElementById("modalTitle").textContent=g.name;
+ document.getElementById("modalName").textContent=g.name;
+ document.getElementById("modalIcon").textContent=g.icon;
+ document.getElementById("modalDescription").textContent="This game is built into GameVault and can run directly in your browser.";
+ document.getElementById("gameFrame").style.display="none";
+ document.getElementById("gameFrame").src="about:blank";
+ document.getElementById("gamePlaceholder").style.display="block";
+ document.getElementById("gameModal").style.display="block";
+}
+function playCurrentGame(){
+ if(!currentGame)return;
+ const frame=document.getElementById("gameFrame");
+ frame.srcdoc=gameHTML(currentGame);
+ frame.style.display="block";
+ document.getElementById("gamePlaceholder").style.display="none";
+}
+function closeGame(){
+ document.getElementById("gameFrame").src="about:blank";
+ document.getElementById("gameModal").style.display="none";
+}
+
+document.getElementById("gameModal").addEventListener("click",e=>{if(e.target.id==="gameModal")closeGame()});
+render();
+</script>
+</body>
+</html>
